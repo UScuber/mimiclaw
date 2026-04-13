@@ -5,6 +5,7 @@
 #include "tools/tool_files.h"
 #include "tools/tool_cron.h"
 #include "tools/tool_media.h"
+#include "tools/tool_oled.h"
 #include "tools/tool_device_cli.h"
 
 #include <string.h>
@@ -207,6 +208,22 @@ esp_err_t tool_registry_init(void)
         .execute = tool_listen_transcribe_execute,
     };
     register_tool(&lt);
+
+    /* Register oled_write */
+    mimi_tool_t ow = {
+        .name = "oled_write",
+        .description = "Write text to the onboard OLED display. Use this for short status output visible on device.",
+        .input_schema_json =
+            "{\"type\":\"object\"," 
+            "\"properties\":{"
+            "\"text\":{\"type\":\"string\",\"description\":\"Text to display on one line (optional when clear=true)\"},"
+            "\"line\":{\"type\":\"integer\",\"description\":\"Line index starting from 0\"},"
+            "\"clear\":{\"type\":\"boolean\",\"description\":\"Clear screen before writing\"}"
+            "},"
+            "\"required\":[]}",
+        .execute = tool_oled_write_execute,
+    };
+    register_tool(&ow);
 
     /* Register device_cli (camera status only for AI) */
     mimi_tool_t dc = {

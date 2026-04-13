@@ -78,6 +78,14 @@
 #define MIMI_DISCORD_SAVE_INTERVAL_US   (5LL * 1000 * 1000)
 #define MIMI_DISCORD_TYPING_COOLDOWN_MS 8000
 
+/* OLED (SSD1306 over I2C) */
+#define MIMI_OLED_ENABLED               1
+#define MIMI_OLED_I2C_PORT              0
+#define MIMI_OLED_I2C_SDA_GPIO          5
+#define MIMI_OLED_I2C_SCL_GPIO          6
+#define MIMI_OLED_I2C_FREQ_HZ           100000
+#define MIMI_OLED_I2C_ADDR              0x3C
+
 /* Bridge */
 #define MIMI_BRIDGE_POLL_INTERVAL_MS    2000
 #define MIMI_BRIDGE_POLL_STACK          (12 * 1024)
