@@ -826,11 +826,45 @@ static int cmd_tool_exec(int argc, char **argv)
     }
 
     const char *tool_name = argv[1];
-    const char *input_json = (argc >= 3) ? argv[2] : "{}";
+    char *joined_json = NULL;
+    const char *input_json = "{}";
+
+    if (argc >= 3) {
+        size_t total = 0;
+        for (int i = 2; i < argc; i++) {
+            total += strlen(argv[i]) + 1;
+        }
+
+        joined_json = calloc(1, total + 1);
+        if (!joined_json) {
+            printf("Out of memory.\n");
+            return 1;
+        }
+
+        for (int i = 2; i < argc; i++) {
+            if (i > 2) {
+                strcat(joined_json, " ");
+            }
+            strcat(joined_json, argv[i]);
+        }
+
+        size_t len = strlen(joined_json);
+        if (len >= 2) {
+            bool wrapped_single = (joined_json[0] == '\'' && joined_json[len - 1] == '\'');
+            bool wrapped_double = (joined_json[0] == '"' && joined_json[len - 1] == '"');
+            if (wrapped_single || wrapped_double) {
+                joined_json[len - 1] = '\0';
+                memmove(joined_json, joined_json + 1, len - 1);
+            }
+        }
+
+        input_json = joined_json;
+    }
 
     char *output = calloc(1, 4096);
     if (!output) {
         printf("Out of memory.\n");
+        free(joined_json);
         return 1;
     }
 
@@ -838,6 +872,7 @@ static int cmd_tool_exec(int argc, char **argv)
     printf("tool_exec status: %s\n", esp_err_to_name(err));
     printf("%s\n", output[0] ? output : "(empty)");
     free(output);
+    free(joined_json);
     return (err == ESP_OK) ? 0 : 1;
 }
 
