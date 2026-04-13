@@ -7,6 +7,7 @@
 #include "tools/tool_media.h"
 #include "tools/tool_oled.h"
 #include "tools/tool_device_cli.h"
+#include "tools/tool_discord_channel.h"
 
 #include <string.h>
 #include "esp_log.h"
@@ -238,6 +239,21 @@ esp_err_t tool_registry_init(void)
         .execute = tool_device_cli_execute,
     };
     register_tool(&dc);
+
+    /* Register discord_channel_cli */
+    mimi_tool_t dcc = {
+        .name = "discord_channel_cli",
+        .description = "Manage Discord channel routing for receive/reply behavior.",
+        .input_schema_json =
+            "{\"type\":\"object\","
+            "\"properties\":{"
+            "\"command\":{\"type\":\"string\",\"description\":\"discord_channel_add|discord_channel_remove|discord_channel_list|discord_channel_clear\"},"
+            "\"channel_id\":{\"type\":\"string\",\"description\":\"Discord channel ID (required for discord_channel_add/remove)\"}"
+            "},"
+            "\"required\":[\"command\"]}",
+        .execute = tool_discord_channel_execute,
+    };
+    register_tool(&dcc);
 
     build_tools_json();
 
