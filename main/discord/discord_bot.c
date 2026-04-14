@@ -26,6 +26,7 @@ static char s_bot_user_id[32] = {0};
 
 #define DISCORD_KEY_CHAN_FMT "chan_%d"
 #define DISCORD_KEY_LAST_FMT "last_%d"
+#define DISCORD_KEY_SEEDED   "seeded"
 
 static char s_channels[MIMI_DISCORD_MAX_CHANNELS][32] = {{0}};
 static uint64_t s_last_seen[MIMI_DISCORD_MAX_CHANNELS] = {0};
@@ -312,6 +313,33 @@ static bool load_channels_from_nvs(void)
     return any;
 }
 
+static void seed_default_channel_if_needed(void)
+{
+    if (!MIMI_SECRET_DISCORD_CHANNEL_1[0]) return;
+
+    nvs_handle_t nvs;
+    if (nvs_open(MIMI_NVS_DISCORD, NVS_READONLY, &nvs) == ESP_OK) {
+        uint8_t seeded = 0;
+        esp_err_t err = nvs_get_u8(nvs, DISCORD_KEY_SEEDED, &seeded);
+        nvs_close(nvs);
+        if (err == ESP_OK && seeded) return;
+    }
+
+    esp_err_t add_err = discord_add_channel(MIMI_SECRET_DISCORD_CHANNEL_1);
+    if (add_err == ESP_OK) {
+        ESP_LOGI(TAG, "Seeded Discord channel from MIMI_SECRET_DISCORD_CHANNEL_1");
+    } else {
+        ESP_LOGW(TAG, "Failed to seed Discord channel: %s", esp_err_to_name(add_err));
+    }
+
+    if (nvs_open(MIMI_NVS_DISCORD, NVS_READWRITE, &nvs) == ESP_OK) {
+        if (nvs_set_u8(nvs, DISCORD_KEY_SEEDED, 1) == ESP_OK) {
+            nvs_commit(nvs);
+        }
+        nvs_close(nvs);
+    }
+}
+
 static bool channel_exists(const char *channel_id, int *out_idx)
 {
     for (int i = 0; i < MIMI_DISCORD_MAX_CHANNELS; i++) {
@@ -487,6 +515,7 @@ esp_err_t discord_bot_init(void)
     }
 
     load_channels_from_nvs();
+    seed_default_channel_if_needed();
 
     if (s_bot_token[0]) {
         ESP_LOGI(TAG, "Discord bot token loaded (len=%d)", (int)strlen(s_bot_token));

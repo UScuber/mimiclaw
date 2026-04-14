@@ -52,6 +52,9 @@
 #ifndef MIMI_SECRET_BRIDGE_DEVICE_TOKEN
 #define MIMI_SECRET_BRIDGE_DEVICE_TOKEN ""
 #endif
+#ifndef MIMI_SECRET_DISCORD_CHANNEL_1
+#define MIMI_SECRET_DISCORD_CHANNEL_1 ""
+#endif
 
 /* WiFi */
 #define MIMI_WIFI_MAX_RETRY          10
@@ -130,7 +133,8 @@
 #define MIMI_ZHIPU_ASR_HOST          "open.bigmodel.cn"
 #define MIMI_ZHIPU_ASR_PATH          "/api/paas/v4/audio/transcriptions"
 #define MIMI_ZHIPU_ASR_MODEL         "glm-asr-2512"
-#define MIMI_ZHIPU_VISION_MODEL      "glm-4.6v"
+// #define MIMI_ZHIPU_VISION_MODEL      "glm-4.6v"
+#define MIMI_ZHIPU_VISION_MODEL      "GLM-4.6V-Flash"
 #define MIMI_LLM_API_VERSION         "2023-06-01"
 #define MIMI_LLM_STREAM_BUF_SIZE     (32 * 1024)
 #define MIMI_LLM_LOG_VERBOSE_PAYLOAD 0
