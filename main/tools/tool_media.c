@@ -242,13 +242,15 @@ static esp_err_t read_file(const char *path, uint8_t **out_buf, size_t *out_len,
 }
 
 static esp_err_t http_post_json(const char *url, const char *host, const char *path,
-                                const char *payload, char **out_body, int *out_status)
+                                const char *payload, const char *api_key,
+                                char **out_body, int *out_status)
 {
     esp_err_t lock_err = net_mutex_lock(pdMS_TO_TICKS(MIMI_NET_MUTEX_TIMEOUT_MS));
     if (lock_err != ESP_OK) {
         ESP_LOGW(TAG, "HTTP POST lock failed: %s", esp_err_to_name(lock_err));
         return lock_err;
     }
+    const char *eff_key = (api_key && api_key[0]) ? api_key : "";
     if (http_proxy_is_enabled()) {
         proxy_conn_t *conn = proxy_conn_open(host, 443, 30000);
         if (!conn) {
@@ -265,7 +267,7 @@ static esp_err_t http_post_json(const char *url, const char *host, const char *p
             "Authorization: Bearer %s\r\n"
             "Content-Length: %d\r\n"
             "Connection: close\r\n\r\n",
-            path, host, s_api_key, body_len);
+            path, host, eff_key, body_len);
 
         if (proxy_conn_write(conn, header, hlen) < 0 ||
             proxy_conn_write(conn, payload, body_len) < 0) {
@@ -346,9 +348,9 @@ static esp_err_t http_post_json(const char *url, const char *host, const char *p
     esp_http_client_set_header(client, "Content-Type", "application/json");
     esp_http_client_set_header(client, "Accept", "application/json");
     esp_http_client_set_header(client, "Accept-Encoding", "identity");
-    if (s_api_key[0]) {
+    if (eff_key[0]) {
         char auth[360];
-        snprintf(auth, sizeof(auth), "Bearer %s", s_api_key);
+        snprintf(auth, sizeof(auth), "Bearer %s", eff_key);
         esp_http_client_set_header(client, "Authorization", auth);
     }
     esp_http_client_set_post_field(client, payload, strlen(payload));
@@ -525,6 +527,8 @@ esp_err_t tool_media_init(void)
     } else {
         ESP_LOGW(TAG, "No API key. Media tools will fail.");
     }
+    ESP_LOGI(TAG, "Vision API key: %s",
+             MIMI_SECRET_VISION_ZHIPU_API_KEY[0] ? "custom (Zhipu)" : "fallback to chat key");
     return ESP_OK;
 }
 
@@ -728,7 +732,10 @@ esp_err_t tool_listen_transcribe_execute(const char *input_json, char *output, s
 
 esp_err_t tool_vision_analyze_execute(const char *input_json, char *output, size_t output_size)
 {
-    if (s_api_key[0] == '\0') {
+    const char *eff_key = MIMI_SECRET_VISION_ZHIPU_API_KEY[0]
+                          ? MIMI_SECRET_VISION_ZHIPU_API_KEY
+                          : s_api_key;
+    if (eff_key[0] == '\0') {
         snprintf(output, output_size, "no API key configured");
         return ESP_ERR_INVALID_STATE;
     }
@@ -826,7 +833,7 @@ esp_err_t tool_vision_analyze_execute(const char *input_json, char *output, size
         status = 0;
         resp = NULL;
         err = http_post_json(MIMI_ZHIPU_API_URL, MIMI_ZHIPU_API_HOST, MIMI_ZHIPU_API_PATH,
-                             payload, &resp, &status);
+                             payload, eff_key, &resp, &status);
         if (resp) {
             free(last_resp);
             last_resp = resp;
